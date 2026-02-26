@@ -1,0 +1,46 @@
+[project]
+name = "macos-desktop-actions"
+version = "0.1.0"
+description = "macOS desktop automation CLI tool - click, type, key, activate, quit, state, screenshot, open-url"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pyautogui>=0.9.54",
+    "pyperclip>=1.8.2",
+    "Pillow>=10.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.4.0",
+    "mypy>=1.10",
+]
+
+[project.scripts]
+da = "desktop_actions.cli:main"
+desktop-actions = "desktop_actions.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.10.6,<0.11.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "C4", "UP"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "unit: Unit tests with all external calls mocked",
+    "e2e: End-to-end tests that interact with the real desktop",
+]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
