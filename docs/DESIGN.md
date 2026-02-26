@@ -37,12 +37,12 @@ Stateless CLI — each invocation does one thing, prints JSON to stdout, and exi
 └─────────┘  └──────────┘
            │
      ┌─────┴──────────────────────────────┐
-     ▼     ▼     ▼     ▼     ▼     ▼     ▼     ▼
-  click  type   key  activate quit state  ss  open-url
-     │     │     │     │       │     │     │     │
-     ▼     ▼     ▼     ▼       ▼     ▼     ▼     ▼
-  pyauto pyauto pyauto  open  osascr osascr scrcap open
-  gui    gui+   gui    -a     ipt+   ipt    ture   URL
+     ▼     ▼     ▼     ▼     ▼     ▼     ▼     ▼     ▼     ▼
+  click  type   key  activate quit state  ss  open-url scroll drag
+     │     │     │     │       │     │     │     │      │      │
+     ▼     ▼     ▼     ▼       ▼     ▼     ▼     ▼      ▼      ▼
+  pyauto pyauto pyauto  open  osascr osascr scrcap open  pyauto pyauto
+  gui    gui+   gui    -a     ipt+   ipt    ture   URL   gui    gui
          clip                 killall pyauto
                                      gui
 ```
@@ -64,7 +64,9 @@ src/desktop_actions/
     ├── quit_app.py      # osascript quit / killall --force, with AppleScript escaping
     ├── state.py         # osascript for app/window state + pyautogui for screen size
     ├── screenshot.py    # screencapture -x + Pillow for scale/region
-    └── open_url.py      # open URL / open -a browser URL
+    ├── open_url.py      # open URL / open -a browser URL
+    ├── scroll.py        # pyautogui.scroll() / hscroll() with bounds validation
+    └── drag.py          # pyautogui mouseDown/moveTo/mouseUp with bounds validation
 ```
 
 ## Design Decisions
@@ -197,7 +199,7 @@ No network dependencies. No daemon processes. Everything runs locally.
 ```
 tests/
 ├── conftest.py          # Shared fixtures, mock helpers
-├── unit/                # 144 tests — all external calls mocked
+├── unit/                # all external calls mocked
 │   ├── test_output.py   # JSON contract, exit codes, edge cases
 │   ├── test_cli.py      # Parsing, dispatch, exception handling
 │   ├── test_click.py    # Bounds, double/right, scale, errors
@@ -208,9 +210,11 @@ tests/
 │   ├── test_state.py    # Full state, no windows, osascript failures
 │   ├── test_screenshot.py # File/base64, region, scale, errors
 │   ├── test_open_url.py # Default/specific browser, errors
-│   └── test_logger.py   # Enable/disable, output format, Timer
-└── e2e/                 # 31 tests — real desktop interaction
-    └── test_e2e.py      # Launches apps, clicks, types, captures screenshots
+│   ├── test_logger.py   # Enable/disable, output format, Timer
+│   ├── test_scroll.py   # Up/down, horizontal, coordinates, bounds, errors
+│   └── test_drag.py     # Start/end coords, duration, button, bounds, errors
+└── e2e/                 # real desktop interaction
+    └── test_e2e.py      # Launches apps, clicks, types, scrolls, drags, captures screenshots
 ```
 
 **Unit tests:** All pyautogui, subprocess, and osascript calls are mocked. Tests verify argument parsing, logic branching, error handling, and JSON output format. Run in ~0.3s.
@@ -230,6 +234,4 @@ tests/
 1. **PID reporting:** The `activate` command sometimes reports `pid: 0` when the polling doesn't capture the PID in time
 2. **Focus stealing:** Running `da` from a terminal causes the terminal to briefly regain focus between commands (each `da` invocation is a new process)
 3. **Clipboard clobbering:** Unicode `type` command overwrites clipboard contents
-4. **No scroll support:** Currently no command for mouse scroll/wheel events
-5. **No drag support:** No mouse drag (click-hold-move-release) command
-6. **No multi-monitor:** Coordinate space assumes single display
+4. **No multi-monitor:** Coordinate space assumes single display

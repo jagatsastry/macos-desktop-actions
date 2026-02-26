@@ -61,6 +61,27 @@ def build_parser() -> argparse.ArgumentParser:
     p_url.add_argument("url", help="URL to open")
     p_url.add_argument("--browser", help="Specific browser app name")
 
+    # scroll
+    p_scroll = sub.add_parser("scroll", help="Scroll mouse wheel")
+    p_scroll.add_argument("clicks", type=int, help="Scroll clicks (positive=up, negative=down)")
+    p_scroll.add_argument("--x", type=int, default=None, help="X coordinate to scroll at")
+    p_scroll.add_argument("--y", type=int, default=None, help="Y coordinate to scroll at")
+    p_scroll.add_argument(
+        "--horizontal", action="store_true", help="Horizontal scroll (positive=right, negative=left)"
+    )
+
+    # drag
+    p_drag = sub.add_parser("drag", help="Drag from one coordinate to another")
+    p_drag.add_argument("x1", type=int, help="Start X coordinate")
+    p_drag.add_argument("y1", type=int, help="Start Y coordinate")
+    p_drag.add_argument("x2", type=int, help="End X coordinate")
+    p_drag.add_argument("y2", type=int, help="End Y coordinate")
+    p_drag.add_argument("--duration", type=float, default=0.5, help="Drag duration in seconds (default: 0.5)")
+    p_drag.add_argument(
+        "--button", default="left", choices=["left", "right", "middle"],
+        help="Mouse button (default: left)",
+    )
+
     return parser
 
 
@@ -109,6 +130,14 @@ def main(argv: list[str] | None = None) -> None:
             from desktop_actions.commands.open_url import run_open_url
 
             run_open_url(args)
+        elif args.command == "scroll":
+            from desktop_actions.commands.scroll import run_scroll
+
+            run_scroll(args)
+        elif args.command == "drag":
+            from desktop_actions.commands.drag import run_drag
+
+            run_drag(args)
     except SystemExit:
         raise
     except Exception as exc:

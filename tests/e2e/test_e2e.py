@@ -317,6 +317,121 @@ class TestE2EOpenUrl:
 
 
 # ---------------------------------------------------------------------------
+# Scroll
+# ---------------------------------------------------------------------------
+
+class TestE2EScroll:
+
+    def test_scroll_up(self):
+        result = run_da("scroll", "3")
+        data = parse_output(result)
+        assert data["success"] is True
+        assert data["clicks"] == 3
+        assert data["direction"] == "up"
+
+    def test_scroll_down(self):
+        result = run_da("scroll", "-3")
+        data = parse_output(result)
+        assert data["success"] is True
+        assert data["clicks"] == -3
+        assert data["direction"] == "down"
+
+    def test_scroll_horizontal(self):
+        result = run_da("scroll", "3", "--horizontal")
+        data = parse_output(result)
+        assert data["success"] is True
+        assert data["direction"] == "right"
+
+    def test_scroll_at_coordinates(self):
+        state_result = run_da("state")
+        state = parse_output(state_result)
+        cx = state["screen_w"] // 2
+        cy = state["screen_h"] // 2
+        result = run_da("scroll", "2", "--x", str(cx), "--y", str(cy))
+        data = parse_output(result)
+        assert data["success"] is True
+        assert data["x"] == cx
+        assert data["y"] == cy
+
+    def test_scroll_in_finder_window(self):
+        """Open a Finder window and scroll in it."""
+        subprocess.run(["open", "-a", "Finder"], check=True)
+        time.sleep(1.5)
+        result = run_da("scroll", "-5")
+        data = parse_output(result)
+        assert data["success"] is True
+        assert data["direction"] == "down"
+
+    def test_scroll_exit_code_zero(self):
+        result = run_da("scroll", "1")
+        assert result.returncode == 0
+
+    def test_scroll_verbose_mode(self):
+        result = run_da("--verbose", "scroll", "3")
+        data = parse_output(result)
+        assert data["success"] is True
+        assert "[da]" in result.stderr
+
+
+# ---------------------------------------------------------------------------
+# Drag
+# ---------------------------------------------------------------------------
+
+class TestE2EDrag:
+
+    def test_drag_basic(self):
+        state_result = run_da("state")
+        state = parse_output(state_result)
+        cx = state["screen_w"] // 2
+        cy = state["screen_h"] // 2
+        result = run_da("drag", str(cx), str(cy), str(cx + 50), str(cy + 50))
+        data = parse_output(result)
+        assert data["success"] is True
+        assert data["from_x"] == cx
+        assert data["from_y"] == cy
+        assert data["to_x"] == cx + 50
+        assert data["to_y"] == cy + 50
+
+    def test_drag_with_duration(self):
+        result = run_da("drag", "200", "200", "400", "400", "--duration", "0.3")
+        data = parse_output(result)
+        assert data["success"] is True
+        assert data["duration"] == 0.3
+
+    def test_drag_calculator_window(self, calculator_app):
+        """Drag the Calculator window (title bar area)."""
+        time.sleep(0.5)
+        # Get window position from state
+        state_result = run_da("state")
+        state = parse_output(state_result)
+        # Use title bar center (roughly 15px from top of window)
+        wx = state["window_x"] + state["window_w"] // 2
+        wy = state["window_y"] + 15
+        result = run_da(
+            "drag", str(wx), str(wy), str(wx + 50), str(wy + 50),
+            "--duration", "0.5",
+        )
+        data = parse_output(result)
+        assert data["success"] is True
+
+    def test_drag_out_of_bounds(self):
+        result = run_da("drag", "100", "100", "99999", "99999")
+        data = parse_output(result)
+        assert data["success"] is False
+        assert result.returncode == 1
+
+    def test_drag_exit_code_zero(self):
+        result = run_da("drag", "200", "200", "300", "300")
+        assert result.returncode == 0
+
+    def test_drag_verbose_mode(self):
+        result = run_da("--verbose", "drag", "200", "200", "300", "300")
+        data = parse_output(result)
+        assert data["success"] is True
+        assert "[da]" in result.stderr
+
+
+# ---------------------------------------------------------------------------
 # Stdout contract -- CRITICAL
 # ---------------------------------------------------------------------------
 
@@ -349,6 +464,20 @@ class TestE2EStdoutContract:
         stdout = result.stdout.strip()
         data = json.loads(stdout)
         assert isinstance(data, dict)
+
+    def test_scroll_stdout_is_pure_json(self):
+        result = run_da("scroll", "3")
+        stdout = result.stdout.strip()
+        data = json.loads(stdout)
+        assert isinstance(data, dict)
+        assert "success" in data
+
+    def test_drag_stdout_is_pure_json(self):
+        result = run_da("drag", "100", "100", "200", "200")
+        stdout = result.stdout.strip()
+        data = json.loads(stdout)
+        assert isinstance(data, dict)
+        assert "success" in data
 
     def test_no_subcommand_still_returns_json(self):
         """Even error cases should return JSON."""

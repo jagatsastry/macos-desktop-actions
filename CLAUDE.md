@@ -39,6 +39,8 @@ uv run mypy src/
 | `da state` | `state.py` | Get desktop state (frontmost app, window info) |
 | `da screenshot` | `screenshot.py` | Capture screenshot |
 | `da open-url` | `open_url.py` | Open URL in browser |
+| `da scroll` | `scroll.py` | Scroll mouse wheel (vertical/horizontal) |
+| `da drag` | `drag.py` | Drag from one coordinate to another |
 
 **Output helper:** `src/desktop_actions/output.py` — JSON output contract enforcement.
 
